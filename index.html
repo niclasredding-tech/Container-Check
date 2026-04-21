@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📦 Container-Check Pro</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --text-muted: #64748b;
+      --primary: #2563eb; --primary-hover: #1d4ed8; --border: #e2e8f0;
+      --success: #16a34a; --warning: #d97706; --danger: #dc2626; --info: #0ea5e9;
+      --radius: 10px; --shadow: 0 4px 12px -2px rgba(0,0,0,0.08), 0 2px 6px -2px rgba(0,0,0,0.05);
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a; --surface: #1e293b; --text: #f1f5f9; --text-muted: #94a3b8;
+      --primary: #3b82f6; --primary-hover: #2563eb; --border: #334155;
+      --success: #22c55e; --warning: #f59e0b; --danger: #ef4444; --info: #38bdf8;
+      --shadow: 0 4px 12px -2px rgba(0,0,0,0.4), 0 2px 6px -2px rgba(0,0,0,0.3);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6; padding: 1rem; max-width: 1200px; margin: 0 auto;
+      transition: background var(--transition), color var(--transition); min-height: 100vh;
+    }
+
+    #authView { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+    .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 2rem; width: 100%; max-width: 420px; }
+    .auth-card h2 { text-align: center; margin-bottom: 1.5rem; font-size: 1.5rem; }
+    .auth-tabs { display: flex; margin-bottom: 1.5rem; border-bottom: 2px solid var(--border); }
+    .auth-tab { flex: 1; padding: 0.75rem; text-align: center; cursor: pointer; font-weight: 500; color: var(--text-muted); transition: var(--transition); }
+    .auth-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -2px; }
+    .auth-form { display: grid; gap: 1rem; }
+    .auth-form input { width: 100%; }
+    .auth-btn { width: 100%; padding: 0.8rem; font-size: 1rem; margin-top: 0.5rem; }
+    .auth-note { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin-top: 1rem; }
+
+    #appHeader.hidden { display: none; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0 1.5rem; position: relative; gap: 1rem; flex-wrap: wrap; }
+    .title-section { flex: 1; text-align: center; min-width: 200px; }
+    h1 { font-size: 1.6rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.5rem; }
+    .subtitle { font-size: 0.9rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+    .info-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.55rem 0.8rem; box-shadow: var(--shadow); text-align: center; min-width: 145px; user-select: none; cursor: pointer; transition: transform var(--transition); }
+    .info-box:hover { transform: scale(1.02); }
+    .info-box .time { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; }
+    .info-box .meta { display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin-top: 0.25rem; font-size: 0.8rem; color: var(--text-muted); }
+    .kw-badge { background: var(--info); color: white; padding: 0.15rem 0.4rem; border-radius: 4px; font-weight: 600; font-size: 0.75rem; }
+    .user-badge { background: var(--success); color: white; padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 600; font-size: 0.8rem; margin-left: 0.5rem; }
+    .user-badge.admin { background: var(--danger); }
+
+    .hamburger { background: none; border: none; cursor: pointer; padding: 0.5rem; display: flex; flex-direction: column; gap: 4px; width: 32px; flex-shrink: 0; }
+    .hamburger span { display: block; width: 100%; height: 2px; background: var(--text); border-radius: 2px; transition: var(--transition); }
+    .hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(4px, 4px); }
+    .hamburger.active span:nth-child(2) { opacity: 0; }
+    .hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(4px, -4px); }
+
+    .dropdown { position: absolute; top: calc(100% + 0.5rem); right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); width: 240px; padding: 0.5rem; display: none; z-index: 1000; animation: fadeIn 0.2s ease; max-height: 80vh; overflow-y: auto; }
+    .dropdown.open { display: block; }
+    .dropdown a { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 6px; text-decoration: none; color: var(--text); font-size: 0.9rem; transition: var(--transition); }
+    .dropdown a:hover { background: var(--bg); }
+    .dropdown a.danger { color: var(--danger); }
+    .dropdown a.danger:hover { background: #fee2e2; }
+    [data-theme="dark"] .dropdown a.danger:hover { background: #450a0a; }
+    .dropdown .divider { height:1px; background:var(--border); margin:0.4rem 0; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+    #appContainer.hidden { display: none; }
+    main { display: flex; flex-direction: column; gap: 1.5rem; }
+    .hidden { display: none !important; }
+    .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.25rem; border: 1px solid var(--border); transition: background var(--transition), border var(--transition); }
+    .card h2 { font-size: 1.1rem; margin-bottom: 1rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+    form { display: grid; gap: 0.8rem; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; }
+    label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; font-weight: 500; color: var(--text-muted); }
+    input, select, textarea { padding: 0.65rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: var(--bg); color: var(--text); transition: var(--transition); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+    textarea { min-height: 70px; resize: vertical; }
+    .btn-group { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .btn { padding: 0.65rem 1.1rem; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: var(--transition); }
+    .btn.primary { background: var(--primary); color: #fff; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.secondary { background: var(--border); color: var(--text); }
+    .btn.secondary:hover { opacity: 0.8; }
+    .btn.warning { background: #fef3c7; color: #92400e; border: 1px solid #d97706; }
+    .btn.danger { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .btn.info { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+
+    .photo-upload { border: 2px dashed var(--border); border-radius: 8px; padding: 1rem; text-align: center; cursor: pointer; transition: var(--transition); }
+    .photo-upload:hover { border-color: var(--primary); background: var(--bg); }
+    .photo-preview { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .photo-item { position: relative; width: 80px; height: 80px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-remove { position: absolute; top: 2px; right: 2px; background: var(--danger); color: white; border: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; font-size: 0.7rem; }
+
+    .table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; min-width: 650px; }
+    th, td { padding: 0.8rem 1rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg); font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:hover td { background: var(--bg); }
+    .empty { text-align: center; padding: 2rem; color: var(--text-muted); font-style: italic; }
+    .badge { display: inline-block; padding: 0.3rem 0.6rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; }
+    .badge-OK { background: #dcfce7; color: #166534; }
+    .badge-MANGEL { background: #fef3c7; color: #92400e; }
+    .badge-REP-BEDÜRFTIG { background: #fee2e2; color: #991b1b; }
+    [data-theme="dark"] .badge-OK { background: #166534; color: #dcfce7; }
+    [data-theme="dark"] .badge-MANGEL { background: #92400e; color: #fef3c7; }
+    [data-theme="dark"] .badge-REP-BEDÜRFTIG { background: #991b1b; color: #fee2e2; }
+    .action-btns { display: flex; gap: 0.4rem; }
+    .gallery-item { width: 100px; height: 100px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); cursor: pointer; transition: transform var(--transition); }
+    .gallery-item:hover { transform: scale(1.05); }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-top: 1rem; }
+    .calendar-header { text-align: center; font-weight: 600; padding: 0.5rem; color: var(--text-muted); font-size: 0.85rem; }
+    .calendar-day { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; min-height: 80px; cursor: pointer; transition: var(--transition); position: relative; }
+    .calendar-day:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .calendar-day.other-month { opacity: 0.4; }
+    .calendar-day.today { border: 2px solid var(--primary); font-weight: 600; }
+    .calendar-day .day-num { font-size: 0.9rem; margin-bottom: 0.25rem; }
+    .calendar-day .event-dot { width: 6px; height: 6px; background: var(--primary); border-radius: 50%; display: inline-block; margin: 1px; }
+    .calendar-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+
+    .settings-group { margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .settings-group h3 { font-size: 1rem; margin-bottom: 0.8rem; color: var(--primary); }
+    .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; flex-wrap: wrap; gap: 0.5rem; }
+    .setting-item label { margin: 0; color: var(--text); font-weight: 500; }
+    .toggle { position: relative; width: 50px; height: 26px; background: var(--border); border-radius: 20px; cursor: pointer; transition: var(--transition); }
+    .toggle.active { background: var(--primary); }
+    .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: var(--transition); }
+    .toggle.active::after { left: 27px; }
+    .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--bg); padding: 1rem; border-radius: 8px; text-align: center; }
+    .stat-card h4 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .stat-card p { color: var(--text-muted); font-size: 0.85rem; }
+
+    .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 2000; }
+    .modal.open { display: flex; }
+    .modal-content { background: var(--surface); border-radius: var(--radius); padding: 1.5rem; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
+
+    @media print { body { background: #fff; padding: 0; max-width: none; } header, .hamburger, .dropdown, .btn-group, .action-btns, .photo-upload, .photo-remove, #authView { display: none !important; } .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; } .hidden { display: none !important; } #damageView { display: block !important; } table { width: 100%; border-collapse: separate; border-spacing: 0 1rem; } thead { display: table-header-group; } tr { break-inside: avoid; } .gallery-item img { max-width: 150px; max-height: 150px; } }
+    @media (max-width: 700px) { header { flex-wrap: wrap; justify-content: center; gap: 0.8rem; padding: 0.5rem 0 1rem; } .info-box { order: -1; margin-bottom: 0.5rem; min-width: auto; width: 100%; max-width: 220px; } .title-section h1 { font-size: 1.4rem; } .form-row { grid-template-columns: 1fr; } .calendar-grid { gap: 0.25rem; } .calendar-day { min-height: 60px; padding: 0.25rem; font-size: 0.85rem; } }
+  </style>
+</head>
+<body>
+  <!-- AUTH VIEW -->
+  <main id="authView">
+    <div class="auth-card">
+      <h2>🔐 Container-Check Pro</h2>
+      <div class="auth-tabs">
+        <div class="auth-tab active" onclick="switchAuthTab('login')">Anmelden</div>
+        <div class="auth-tab" onclick="switchAuthTab('register')">Registrieren</div>
+      </div>
+      <form id="loginForm" class="auth-form">
+        <input type="text" id="loginUser" placeholder="Benutzername" required autocomplete="username">
+        <input type="password" id="loginPass" placeholder="Passwort" required autocomplete="current-password">
+        <button type="submit" class="btn primary auth-btn">Anmelden</button>
+        <div class="auth-note">Erster Nutzer wird automatisch Administrator.</div>
+      </form>
+      <form id="registerForm" class="auth-form hidden">
+        <input type="text" id="regUser" placeholder="Gewünschter Benutzername" required minlength="3" autocomplete="username">
+        <input type="password" id="regPass" placeholder="Passwort" required minlength="4" autocomplete="new-password">
+        <input type="password" id="regPass2" placeholder="Passwort bestätigen" required autocomplete="new-password">
+        <button type="submit" class="btn primary auth-btn">Registrieren</button>
+        <div class="auth-note">Passwort wird lokal verschlüsselt gespeichert.</div>
+      </form>
+    </div>
+  </main>
+
+  <!-- APP HEADER -->
+  <header id="appHeader" class="hidden">
+    <div class="info-box" id="infoBox" onclick="showView('calendar')">
+      <div class="time">--:--:--</div>
+      <div class="meta"><span>--.--.----</span><span class="kw-badge">KW --</span></div>
+    </div>
+    <div class="title-section">
+      <h1>📦 Container-Check Pro</h1>
+      <div class="subtitle">Digitale Inspektion · Offline · Multi-User</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.5rem;">
+      <span id="currentUserBadge" class="user-badge">User</span>
+      <button class="hamburger" id="menuBtn" aria-label="Menü" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <nav class="dropdown" id="dropdownMenu">
+      <a href="#" onclick="showView('check'); closeMenu()">🚛 Container-Prüfung</a>
+      <a href="#" onclick="showView('damage'); closeMenu()">⚠️ Schadensberichte</a>
+      <a href="#" onclick="showView('calendar'); closeMenu()">📅 Kalender & To-Do</a>
+      <a href="#" onclick="showView('settings'); closeMenu()">⚙️ Einstellungen</a>
+      <a href="#" id="menuAdmin" class="hidden" onclick="showView('admin'); closeMenu()">👑 Administration</a>
+      <div class="divider"></div>
+      <a href="#" onclick="logout(); closeMenu()" class="danger">🚪 Abmelden</a>
+    </nav>
+  </header>
+
+  <!-- APP CONTAINER -->
+  <main id="appContainer" class="hidden">
+    <section id="checkView">
+      <div class="card">
+        <h2 id="formTitle">🚛 Neue Container-Prüfung</h2>
+        <form id="checkForm">
+          <div class="form-row">
+            <label>Kennzeichen <input type="text" id="kennzeichen" placeholder="z. B. DU-DS-156" required autocomplete="off"></label>
+            <label>Container-Nr. <input type="text" id="containerNr" placeholder="z. B. HMMU-111-222/3" required autocomplete="off"></label>
+          </div>
+          <div class="form-row">
+            <label>Datum <input type="date" id="datum" required></label>
+            <label>Typ / Größe
+              <select id="typ">
+                <option value="20' Dry">20' Dry</option><option value="40' Dry">40' Dry</option>
+                <option value="40' HC">40' HC</option><option value="45' HC">45' HC</option>
+                <option value="20' Reefer">20' Reefer</option><option value="40' Reefer">40' Reefer</option>
+                <option value="Tank">Tank</option><option value="Open Top">Open Top</option>
+                <option value="Flat Rack">Flat Rack</option><option value="Sonstige">Sonstige</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Status
+              <select id="status" required>
+                <option value="OK">✅ OK – einsetzbar</option>
+                <option value="MANGEL">⚠️ Mangel – reinigen/klein reparieren</option>
+                <option value="REP-BEDÜRFTIG">❌ Rep.-bedürftig – nicht freigeben</option>
+              </select>
+            </label>
+          </div>
+          <div id="conditionalFields" class="hidden">
+            <label style="margin-top: 0.4rem;">Prüfpunkte / Auffälligkeiten <input type="text" id="punkte" placeholder="z. B. Dichtigkeit, Türbeschlag"></label>
+            <label style="margin-top: 0.8rem;">Schadensbeschreibung / Notizen <textarea id="notizen" placeholder="Details..."></textarea></label>
+            <label style="margin-top: 0.8rem;">Fotos hinzufügen
+              <div class="photo-upload" onclick="document.getElementById('photoInput').click()">📷 Fotos auswählen (max. 5)<input type="file" id="photoInput" multiple accept="image/*" hidden onchange="handlePhotoSelect(event)"></div>
+              <div class="photo-preview" id="photoPreview"></div>
+            </label>
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn primary" id="submitBtn">💾 Prüfung speichern</button>
+            <button type="button" class="btn secondary" id="resetBtn">🔄 Zurücksetzen</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>📋 Letzte Prüfungen</h2>
+        <div class="table-wrap">
+          <table><thead><tr><th>Datum</th><th>Prüfer</th><th>Kennzeichen</th><th>Container-Nr.</th><th>Typ</th><th>Status</th><th>Aktion</th></tr></thead><tbody id="tableBody"></tbody></table>
+          <div id="emptyMsg" class="empty">Noch keine Inspektionen gespeichert.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="damageView" class="hidden">
+      <div class="card">
+        <h2>⚠️ Schadensberichte</h2>
+        <div class="btn-group" style="margin-bottom: 1rem;"><button class="btn info" onclick="exportPDF()">📄 Als PDF speichern</button></div>
+        <div id="damageList"></div>
+      </div>
+    </section>
+
+    <section id="calendarView" class="hidden">
+      <div class="card">
+        <h2>📅 Kalender & Terminplanung</h2>
+        <div class="calendar-nav">
+          <button class="btn secondary" onclick="changeMonth(-1)">◀</button>
+          <h3 id="calendarMonth">Monat Jahr</h3>
+          <button class="btn secondary" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div style="margin-top: 1.5rem;">
+          <h3>📝 Aufgaben & To-Do</h3>
+          <div class="form-row" style="margin-top: 0.5rem;">
+            <input type="text" id="todoText" placeholder="Aufgabe eingeben..." style="flex: 2;">
+            <input type="date" id="todoDate" style="flex: 1;">
+            <button class="btn primary" onclick="addTodo()">➕ Hinzufügen</button>
+          </div>
+          <div class="table-wrap" style="margin-top: 1rem;"><table id="todoTable"><thead><tr><th>Datum</th><th>Aufgabe</th><th>Zugewiesen von</th><th>Aktion</th></tr></thead><tbody id="todoBody"></tbody></table><div id="todoEmpty" class="empty">Keine Aufgaben vorhanden.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="settingsView" class="hidden">
+      <div class="card">
+        <h2>⚙️ Einstellungen</h2>
+        <div class="settings-group">
+          <h3>🎨 Design</h3>
+          <div class="setting-item"><label>Dark Mode</label><div class="toggle" id="darkModeToggle" onclick="toggleTheme()"></div></div>
+          <div class="setting-item"><label>Automatische Formatierung</label><div class="toggle active" id="autoFormatToggle" onclick="toggleSetting('autoFormat')"></div></div>
+        </div>
+        <div class="settings-group">
+          <h3>📊 Export & Import</h3>
+          <div class="setting-item"><label>CSV Export</label><button class="btn info" onclick="exportCSV()">📤 Exportieren</button></div>
+          <div class="setting-item"><label>CSV Import</label><button class="btn secondary" onclick="document.getElementById('importFile').click()">📥 Importieren</button><input type="file" id="importFile" accept=".csv" hidden onchange="importCSV(event)"></div>
+          <div class="setting-item"><label>Schadens-PDF exportieren</label><button class="btn info" onclick="showView('damage'); setTimeout(()=>window.print(), 100)">🖨️ Druckansicht öffnen</button></div>
+        </div>
+        <div class="settings-group">
+          <h3>💾 Daten & Backup</h3>
+          <div class="setting-item"><label>Backup erstellen</label><button class="btn primary" onclick="backupData()">💾 Download</button></div>
+          <div class="setting-item"><label>Backup wiederherstellen</label><button class="btn secondary" onclick="document.getElementById('restoreFile').click()">📂 Auswählen</button><input type="file" id="restoreFile" accept=".json" hidden onchange="restoreData(event)"></div>
+          <div class="setting-item"><label>Alle Prüfungen & Logs löschen</label><button class="btn danger" onclick="clearData()">🗑️ Löschen</button></div>
+        </div>
+        <div class="settings-group">
+          <h3>ℹ️ Informationen</h3>
+          <div style="background: var(--bg); padding: 1rem; border-radius: 8px; line-height: 1.6;">
+            <strong>Container-Check Pro v5.1</strong><br>© 2026 · Lokale Offline-Anwendung<br><br>
+            <strong>Hinweis:</strong> Alle Daten & Passwörter werden nur lokal im Browser gespeichert. 
+            Kein Server, keine Cloud. Für Unternehmensumgebungen empfiehlt sich eine servergestützte Lösung.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <div class="card">
+        <h2>👑 Administration</h2>
+        <div class="admin-stats">
+          <div class="stat-card"><h4 id="statUsers">0</h4><p>Benutzer</p></div>
+          <div class="stat-card"><h4 id="statChecks">0</h4><p>Prüfungen</p></div>
+          <div class="stat-card"><h4 id="statDamages">0</h4><p>Schadensfälle</p></div>
+          <div class="stat-card"><h4 id="statStorage">0 MB</h4><p>Speichernutzung</p></div>
+        </div>
+        <h3 style="margin-bottom: 1rem;">👥 Benutzerverwaltung</h3>
+        <div class="form-row" style="margin-bottom: 1rem;">
+          <input type="text" id="adminAddUser" placeholder="Neuer Benutzername" required>
+          <input type="password" id="adminAddPass" placeholder="Passwort" required>
+          <select id="adminAddRole"><option value="user">Standard</option><option value="admin">Administrator</option></select>
+          <button class="btn primary" onclick="adminAddUser()">➕ Hinzufügen</button>
+        </div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Benutzer</th><th>Rolle</th><th>Erstellt</th><th>Letzte Aktion</th><th>Aktion</th></tr></thead><tbody id="adminUsersBody"></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📜 Aktivitäts-Log</h2>
+        <div class="table-wrap">
+          <table><thead><tr><th>Zeitstempel</th><th>Benutzer</th><th>Aktion</th></tr></thead><tbody id="adminLogsBody"></tbody></table>
+          <button class="btn secondary" onclick="clearLogs()" style="margin-top:1rem;">🧹 Logs leeren</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Photo Modal -->
+  <div class="modal" id="photoModal" onclick="closePhotoModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header"><h3>Foto</h3><button class="modal-close" onclick="closePhotoModal()">×</button></div>
+      <img id="modalPhoto" src="" alt="Foto" style="width: 100%; border-radius: 8px;">
+    </div>
+  </div>
+
+  <script>
+    // ===== STATE =====
+    let users = JSON.parse(localStorage.getItem('cc_users') || '[]');
+    let checks = JSON.parse(localStorage.getItem('cc_checks_v5') || '[]');
+    let todos = JSON.parse(localStorage.getItem('cc_todos_v3') || '[]');
+    let settings = JSON.parse(localStorage.getItem('cc_settings_v2') || '{"autoFormat": true, "theme": "light"}');
+    let logs = JSON.parse(localStorage.getItem('cc_logs') || '[]');
+    let currentUser = null;
+    let editId = null;
+    let currentPhotos = [];
+    let currentMonth = new Date();
+
+    // ===== INIT ON DOM READY =====
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.setAttribute('data-theme', settings.theme);
+      updateToggle('darkModeToggle', settings.theme === 'dark');
+      updateToggle('autoFormatToggle', settings.autoFormat !== false);
+
+      // Auto-login from session
+      const sess = sessionStorage.getItem('cc_session');
+      if(sess) {
+        currentUser = JSON.parse(sess);
+        initApp();
+      }
+    });
+
+    // ===== AUTH =====
+    async function hashPassword(str) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(str + 'salt_local_cc');
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    window.switchAuthTab = tab => {
+      document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='login'?i===0:i===1)));
+      document.getElementById('loginForm').classList.toggle('hidden', tab!=='login');
+      document.getElementById('registerForm').classList.toggle('hidden', tab!=='register');
+    };
+
+    document.getElementById('registerForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const u = document.getElementById('regUser').value.trim();
+      const p = document.getElementById('regPass').value;
+      const p2 = document.getElementById('regPass2').value;
+      if(p !== p2) return alert('Passwörter stimmen nicht überein.');
+      if(users.find(x => x.username === u)) return alert('Benutzername bereits vergeben.');
+      const isFirst = users.length === 0;
+      const hash = await hashPassword(p);
+      const newUser = { id: Date.now(), username: u, passwordHash: hash, role: isFirst ? 'admin' : 'user', createdAt: new Date().toISOString() };
+      users.push(newUser);
+      localStorage.setItem('cc_users', JSON.stringify(users));
+      logAction(u, 'Registriert' + (isFirst ? ' (Erster Admin)' : ''));
+      alert(`✅ Registriert${isFirst ? ' mit Administrator-Rechten' : ''}. Bitte anmelden.`);
+      e.target.reset(); switchAuthTab('login');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      const hash = await hashPassword(p);
+      const found = users.find(x => x.username === u && x.passwordHash === hash);
+      if(!found) return alert('❌ Benutzer oder Passwort falsch.');
+      currentUser = found;
+      sessionStorage.setItem('cc_session', JSON.stringify(found));
+      logAction(u, 'Angemeldet');
+      initApp();
+    });
+
+    window.logout = () => {
+      if(confirm('🚪 Abmelden?')) {
+        logAction(currentUser.username, 'Abgemeldet');
+        currentUser = null; sessionStorage.removeItem('cc_session');
+        location.reload();
+      }
+    };
+
+    // ===== APP INIT =====
+    function initApp() {
+      if(!currentUser) return;
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('appHeader').classList.remove('hidden');
+      document.getElementById('appContainer').classList.remove('hidden');
+      const badge = document.getElementById('currentUserBadge');
+      badge.textContent = currentUser.username;
+      badge.className = currentUser.role === 'admin' ? 'user-badge admin' : 'user-badge';
+      document.getElementById('menuAdmin').classList.toggle('hidden', currentUser.role !== 'admin');
+      
+      setAutoDate();
+      renderChecks();
+      toggleCond();
+      renderCalendar();
+    }
+
+    // ===== CLOCK & KW =====
+    function getISOWeek(d) { const t=new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); return Math.ceil((((t-new Date(Date.UTC(t.getUTCFullYear(),0,1)))/864e5)+1)/7); }
+    function updateClock() { const n=new Date(); const ib=document.getElementById('infoBox'); if(ib) ib.innerHTML=`<div class="time">${n.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</div><div class="meta"><span>${n.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}</span><span class="kw-badge">KW ${getISOWeek(n)}</span></div>`; }
+    setInterval(updateClock, 1000); updateClock();
+
+    // ===== FORMATTING =====
+    function formatLicensePlate(str) {
+      if(!settings.autoFormat) return str.toUpperCase();
+      str = str.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if(str.length < 4) return str;
+      const l1 = str.slice(0, Math.min(3, str.length-2));
+      const l2 = str.slice(l1.length, l1.length+2);
+      return `${l1}-${l2}-${str.slice(l1.length+l2.length)}`;
+    }
+    function formatContainerNumber(str) {
+      if(!settings.autoFormat) return str.toUpperCase();
+      str = str.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if(str.length < 10) return str;
+      return `${str.slice(0,4)}-${str.slice(4,7)}-${str.slice(7,10)}/${str.slice(10)}`;
+    }
+    document.getElementById('kennzeichen')?.addEventListener('blur', function() { if(this.value) this.value = formatLicensePlate(this.value); });
+    document.getElementById('containerNr')?.addEventListener('blur', function() { if(this.value) this.value = formatContainerNumber(this.value); });
+
+    // ===== VIEW NAVIGATION =====
+    window.showView = view => {
+      ['checkView','damageView','calendarView','settingsView','adminView'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== view+'View'));
+      if(view==='check') renderChecks();
+      if(view==='damage') renderDamageReports();
+      if(view==='calendar') renderCalendar();
+      if(view==='admin') renderAdmin();
+      window.scrollTo({top:0, behavior:'smooth'});
+    };
+    window.closeMenu = () => { document.getElementById('dropdownMenu').classList.remove('open'); document.getElementById('menuBtn').classList.remove('active'); };
+
+    // ===== CHECK FORM =====
+    function toggleCond() {
+      const cf = document.getElementById('conditionalFields');
+      const st = document.getElementById('status');
+      if(!cf || !st) return;
+      const show = st.value === 'MANGEL' || st.value === 'REP-BEDÜRFTIG';
+      cf.classList.toggle('hidden', !show);
+      if(!show) {
+        const p = document.getElementById('punkte'); const n = document.getElementById('notizen');
+        if(p) p.value = ''; if(n) n.value = '';
+        currentPhotos = [];
+        renderPhotoPreview();
+      }
+    }
+    document.getElementById('status').addEventListener('change', toggleCond);
+    function setAutoDate() { const d = document.getElementById('datum'); if(d) d.valueAsDate = new Date(); }
+
+    window.handlePhotoSelect = event => {
+      const files = event.target.files;
+      if(files.length + currentPhotos.length > 5) return alert('Maximal 5 Fotos!');
+      Array.from(files).forEach(f => { const r=new FileReader(); r.onload=e => { currentPhotos.push(e.target.result); renderPhotoPreview(); }; r.readAsDataURL(f); });
+      event.target.value = '';
+    };
+    function renderPhotoPreview() { const c = document.getElementById('photoPreview'); if(c) c.innerHTML = currentPhotos.map((p,i) => `<div class="photo-item"><img src="${p}"><button type="button" class="photo-remove" onclick="removePhoto(${i})">×</button></div>`).join(''); }
+    window.removePhoto = i => { currentPhotos.splice(i,1); renderPhotoPreview(); };
+
+    function renderChecks() {
+      const tbody = document.getElementById('tableBody'); if(!tbody) return; tbody.innerHTML = '';
+      const list = checks.slice(0, 15);
+      const emptyMsg = document.getElementById('emptyMsg');
+      if(list.length===0) { emptyMsg.style.display='block'; return; }
+      emptyMsg.style.display='none';
+      list.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${esc(c.datum)}</td><td>${esc(c.username||'-')}</td><td><strong>${esc(c.kennzeichen)}</strong></td><td>${esc(c.containerNr)}</td><td>${esc(c.typ)}</td><td><span class="badge badge-${c.status}">${c.status}</span></td><td class="action-btns"><button class="btn warning" style="padding:0.3rem 0.6rem;font-size:0.8rem;" onclick="startEdit(${c.id})">✏️</button><button class="btn danger" style="padding:0.3rem 0.6rem;font-size:0.8rem;" onclick="deleteCheck(${c.id})">🗑️</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.startEdit = id => {
+      const c = checks.find(x => x.id === id); if(!c) return;
+      editId = id;
+      ['kennzeichen','containerNr','datum','typ','status','punkte','notizen'].forEach(k => { const el=document.getElementById(k); if(el) el.value = c[k]||''; });
+      currentPhotos = c.photos || []; renderPhotoPreview(); toggleCond();
+      document.getElementById('submitBtn').textContent = '💾 Aktualisieren'; 
+      document.getElementById('formTitle').textContent = '✏️ Prüfung bearbeiten';
+      window.scrollTo({top:0, behavior:'smooth'});
+    };
+    window.deleteCheck = id => { if(confirm('Löschen?')){ checks=checks.filter(x=>x.id!==id); logAction(currentUser.username, 'Eintrag gelöscht'); saveChecks(); renderChecks(); if(document.getElementById('damageView').classList.contains('hidden')===false) renderDamageReports(); } };
+
+    document.getElementById('checkForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const entry = { id: editId||Date.now(), kennzeichen: document.getElementById('kennzeichen').value.trim().toUpperCase(), containerNr: document.getElementById('containerNr').value.trim().toUpperCase(), datum: document.getElementById('datum').value, typ: document.getElementById('typ').value, status: document.getElementById('status').value, punkte: document.getElementById('punkte').value.trim(), notizen: document.getElementById('notizen').value.trim(), photos: currentPhotos, userId: currentUser.id, username: currentUser.username, timestamp: new Date().toISOString() };
+      if(editId) { checks = checks.map(c=>c.id===editId?entry:c); logAction(currentUser.username, 'Eintrag aktualisiert'); editId=null; document.getElementById('submitBtn').textContent='💾 Prüfung speichern'; document.getElementById('formTitle').textContent='🚛 Neue Container-Prüfung'; }
+      else { checks.unshift(entry); logAction(currentUser.username, 'Neue Prüfung'); }
+      saveChecks(); renderChecks(); e.target.reset(); setAutoDate(); currentPhotos=[]; renderPhotoPreview(); toggleCond();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => { editId=null; document.getElementById('checkForm').reset(); setAutoDate(); currentPhotos=[]; renderPhotoPreview(); toggleCond(); document.getElementById('submitBtn').textContent='💾 Prüfung speichern'; document.getElementById('formTitle').textContent='🚛 Neue Container-Prüfung'; });
+    function saveChecks() { localStorage.setItem('cc_checks_v5', JSON.stringify(checks)); }
+
+    // ===== DAMAGE REPORTS =====
+    function renderDamageReports() {
+      const list = checks.filter(c => c.status==='MANGEL' || c.status==='REP-BEDÜRFTIG');
+      const con = document.getElementById('damageList');
+      con.innerHTML = list.length===0 ? '<div class="empty">Keine Schadensberichte.</div>' : list.map(c => `
+        <div style="background:var(--bg); padding:1rem; border-radius:8px; margin-bottom:1rem; border-left:4px solid ${c.status==='MANGEL'?'var(--warning)':'var(--danger)'};">
+          <div style="display:flex; justify-content:space-between; align-items:start;"><div><strong style="font-size:1.1rem;">${esc(c.containerNr)}</strong> <span style="margin-left:0.5rem; color:var(--text-muted);">${esc(c.kennzeichen)}</span></div><span class="badge badge-${c.status}">${c.status}</span></div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:0.5rem; margin:0.5rem 0; font-size:0.9rem;"><div><strong>Datum:</strong> ${esc(c.datum)}</div><div><strong>Prüfer:</strong> ${esc(c.username)}</div><div><strong>Typ:</strong> ${esc(c.typ)}</div></div>
+          ${c.punkte?`<div><strong>Prüfpunkte:</strong> ${esc(c.punkte)}</div>`:''}
+          ${c.notizen?`<div style="margin:0.5rem 0;"><strong>Notizen:</strong> ${esc(c.notizen)}</div>`:''}
+          ${c.photos?.length>0?`<div class="photo-gallery">${c.photos.map((p,i)=>`<div class="gallery-item" onclick="openPhotoModal('${p}')"><img src="${p}"></div>`).join('')}</div>`:''}
+        </div>`).join('');
+    }
+    window.exportPDF = () => { if(checks.filter(c=>c.status!=='OK').length===0) return alert('Keine Schadensfälle.'); showView('damage'); setTimeout(()=>window.print(), 100); };
+
+    // ===== CALENDAR & TODO =====
+    function renderCalendar() {
+      const y=currentMonth.getFullYear(), m=currentMonth.getMonth();
+      document.getElementById('calendarMonth').textContent = new Date(y,m).toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+      const grid = document.getElementById('calendarGrid'); grid.innerHTML = ['So','Mo','Di','Mi','Do','Fr','Sa'].map(d=>`<div class="calendar-header">${d}</div>`).join('');
+      const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate(), prevDays=new Date(y,m,0).getDate(), today=new Date();
+      let d=1, next=1;
+      for(let i=0;i<42;i++){
+        const cell=document.createElement('div'); cell.className='calendar-day';
+        if(i<first){ cell.innerHTML=`<div class="day-num">${prevDays-first+i+1}</div>`; cell.classList.add('other-month'); }
+        else if(d<=days){
+          const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          cell.innerHTML=`<div class="day-num">${d}</div>${todos.filter(t=>t.date===ds).map(()=>'').join('<span class="event-dot"></span>')}`;
+          if(today.getDate()===d && today.getMonth()===m && today.getFullYear()===y) cell.classList.add('today');
+          cell.onclick=()=>{ document.getElementById('todoDate').value=ds; document.getElementById('todoText').focus(); }; d++;
+        } else { cell.innerHTML=`<div class="day-num">${next}</div>`; cell.classList.add('other-month'); next++; }
+        grid.appendChild(cell);
+      } renderTodos();
+    }
+    window.changeMonth = delta => { currentMonth.setMonth(currentMonth.getMonth()+delta); renderCalendar(); };
+    window.addTodo = () => {
+      const t=document.getElementById('todoText').value.trim(), d=document.getElementById('todoDate').value;
+      if(!t) return; todos.push({id:Date.now(), text:t, date:d||'-', user:currentUser.username}); document.getElementById('todoText').value=''; logAction(currentUser.username, 'Aufgabe hinzugefügt'); localStorage.setItem('cc_todos_v3', JSON.stringify(todos)); renderCalendar();
+    };
+    function renderTodos() {
+      const tbody=document.getElementById('todoBody'); tbody.innerHTML='';
+      const sorted=[...todos].sort((a,b)=>new Date(a.date)-new Date(b.date));
+      const empty=document.getElementById('todoEmpty');
+      if(sorted.length===0){ empty.style.display='block'; return; }
+      empty.style.display='none';
+      sorted.forEach(t => { const tr=document.createElement('tr'); tr.innerHTML=`<td>${esc(t.date)}</td><td>${esc(t.text)}</td><td>${esc(t.user)}</td><td><button class="btn danger" style="padding:0.3rem 0.6rem;font-size:0.8rem;" onclick="deleteTodo(${t.id})">🗑️</button></td>`; tbody.appendChild(tr); });
+    }
+    window.deleteTodo = id => { todos=todos.filter(t=>t.id!==id); logAction(currentUser.username, 'Aufgabe gelöscht'); localStorage.setItem('cc_todos_v3', JSON.stringify(todos)); renderCalendar(); };
+
+    // ===== SETTINGS =====
+    window.toggleTheme = () => { const d=document.documentElement.getAttribute('data-theme')==='dark'; document.documentElement.setAttribute('data-theme', d?'light':'dark'); settings.theme=d?'light':'dark'; localStorage.setItem('cc_settings_v2', JSON.stringify(settings)); updateToggle('darkModeToggle', !d); };
+    window.toggleSetting = k => { settings[k]=!settings[k]; localStorage.setItem('cc_settings_v2', JSON.stringify(settings)); updateToggle(k+'Toggle', settings[k]); };
+    function updateToggle(id, on) { const el=document.getElementById(id); if(el) el.classList.toggle('active', on); }
+    window.backupData = () => { const b={checks,todos,users,logs,settings,timestamp:new Date().toISOString()}; downloadFile(JSON.stringify(b,null,2), `backup_${new Date().toISOString().slice(0,10)}.json`, 'application/json'); logAction(currentUser.username, 'Backup erstellt'); };
+    window.restoreData = e => {
+      const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=evt=>{
+        try{ const d=JSON.parse(evt.target.result); checks=d.checks||[]; todos=d.todos||[]; users=d.users||[]; logs=d.logs||[]; settings=d.settings||settings;
+          localStorage.setItem('cc_checks_v5', JSON.stringify(checks)); localStorage.setItem('cc_todos_v3', JSON.stringify(todos)); localStorage.setItem('cc_users', JSON.stringify(users)); localStorage.setItem('cc_logs', JSON.stringify(logs)); localStorage.setItem('cc_settings_v2', JSON.stringify(settings));
+          document.documentElement.setAttribute('data-theme', settings.theme); updateToggle('darkModeToggle', settings.theme==='dark'); renderChecks(); logAction(currentUser.username, 'Backup wiederhergestellt'); alert('✅ Wiederhergestellt.');
+        } catch(err){ alert('❌ Ungültige Datei.'); } e.target.value='';
+      }; r.readAsText(f);
+    };
+    window.clearData = () => { if(confirm('⚠️ Alle Prüfungen & Logs löschen?')){ checks=[]; logs=[]; saveChecks(); localStorage.setItem('cc_logs', JSON.stringify([])); renderChecks(); renderAdmin(); } };
+    window.exportCSV = () => { if(checks.length===0) return alert('Keine Daten.'); const h=['Datum','Prüfer','Kennzeichen','Container-Nr','Typ','Status','Pruefpunkte','Notizen']; const r=checks.map(c=>[c.datum,c.username,c.kennzeichen,c.containerNr,c.typ,c.status,c.punkte,c.notizen].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(',')); downloadFile([h.join(','),...r].join('\n'), `export_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv'); };
+    window.importCSV = e => { const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=ev=>{
+      try{ const lines=ev.target.result.trim().split('\n'); if(lines.length<2) throw new Error('Ungültig');
+        checks=[...lines.slice(1).map(l=>l.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g)||[]).map(p=>p.map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"'))).map(r=>({id:Date.now()+Math.random()*1000, datum:r[0]||'-', username:r[1]||'-', kennzeichen:(r[2]||'').toUpperCase(), containerNr:(r[3]||'').toUpperCase(), typ:r[4]||'20\' Dry', status:r[5]||'OK', punkte:r[6]||'', notizen:r[7]||'', photos:[], userId:currentUser.id, timestamp:new Date().toISOString()})), ...checks];
+        saveChecks(); renderChecks(); alert(`✅ ${lines.length-1} importiert.`);
+      }catch(err){ alert('❌ Fehler: '+err.message); } e.target.value='';
+    }; r.readAsText(f); };
+
+    // ===== ADMIN =====
+    function renderAdmin() {
+      document.getElementById('statUsers').textContent = users.length;
+      document.getElementById('statChecks').textContent = checks.length;
+      document.getElementById('statDamages').textContent = checks.filter(c=>c.status!=='OK').length;
+      document.getElementById('statStorage').textContent = (new Blob([JSON.stringify(localStorage)]).size / 1048576).toFixed(2) + ' MB';
+      document.getElementById('adminUsersBody').innerHTML = users.map(u => `
+        <tr><td>${esc(u.username)}</td><td>${esc(u.role)}</td><td>${esc(u.createdAt.slice(0,10))}</td><td>${esc(getLastAction(u.username))}</td><td>${u.username!==currentUser.username?`<button class="btn danger" style="padding:0.3rem 0.6rem;font-size:0.8rem;" onclick="adminDeleteUser(${u.id})">🗑️</button>`:'<span style="color:var(--text-muted);">Aktiv</span>'}</td></tr>
+      `).join('');
+      document.getElementById('adminLogsBody').innerHTML = logs.slice(0,20).map(l => `<tr><td>${new Date(l.timestamp).toLocaleString('de-DE')}</td><td>${esc(l.user)}</td><td>${esc(l.action)}</td></tr>`).join('');
+    }
+    function getLastAction(user) { const l=logs.find(x=>x.user===user && x.action!=='Angemeldet'); return l?l.action:'Keine'; }
+    window.adminAddUser = async () => {
+      const u=document.getElementById('adminAddUser').value.trim(); const p=document.getElementById('adminAddPass').value; const r=document.getElementById('adminAddRole').value;
+      if(!u||!p) return alert('Benutzer & Passwort nötig.'); if(users.find(x=>x.username===u)) return alert('Existiert bereits.');
+      const hash = await hashPassword(p);
+      users.push({id:Date.now(), username:u, passwordHash:hash, role:r, createdAt:new Date().toISOString()});
+      localStorage.setItem('cc_users', JSON.stringify(users)); logAction(currentUser.username, `Benutzer hinzugefügt: ${u}`); renderAdmin(); document.getElementById('adminAddUser').value=''; document.getElementById('adminAddPass').value='';
+    };
+    window.adminDeleteUser = id => { if(id===currentUser.id) return alert('Eigener Account kann nicht gelöscht werden.'); if(confirm('Löschen?')){ users=users.filter(u=>u.id!==id); localStorage.setItem('cc_users', JSON.stringify(users)); logAction(currentUser.username, 'Benutzer gelöscht'); renderAdmin(); } };
+    window.clearLogs = () => { if(confirm('Logs leeren?')){ logs=[]; localStorage.setItem('cc_logs', JSON.stringify([])); renderAdmin(); } };
+    function logAction(user, action) { logs.unshift({timestamp:new Date().toISOString(), user, action}); if(logs.length>200) logs=logs.slice(0,200); localStorage.setItem('cc_logs', JSON.stringify(logs)); }
+
+    // ===== UTILS =====
+    function downloadFile(c,f,t){const b=new Blob([c],{type:t});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=f;l.click();URL.revokeObjectURL(l.href);}
+    function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+    window.openPhotoModal = s => {document.getElementById('modalPhoto').src=s;document.getElementById('photoModal').classList.add('open');};
+    window.closePhotoModal = () => {document.getElementById('photoModal').classList.remove('open');};
+    document.getElementById('menuBtn').addEventListener('click', e=>{e.stopPropagation();document.getElementById('dropdownMenu').classList.toggle('open');document.getElementById('menuBtn').classList.toggle('active');});
+    document.addEventListener('click', e=>{if(!document.getElementById('dropdownMenu').contains(e.target)&&e.target!==document.getElementById('menuBtn'))closeMenu();});
+  </script>
+</body>
+</html>
